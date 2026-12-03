@@ -18,6 +18,13 @@ export interface Options {
   shouldReconnect?: (event: WebSocketEventMap["close"]) => boolean;
   reconnectInterval?: number | ((lastAttemptNumber: number) => number);
   reconnectAttempts?: number;
+  /**
+   * How long a socket may stay in CONNECTING, in ms. After that it is closed
+   * and handled as a failed connection: `onError`, `onClose` with 1006, and a
+   * reconnect if the options ask for one. Defaults to 3000, 0 turns it off.
+   * Does not cover the time a url function takes, nor an EventSource.
+   */
+  connectTimeout?: number;
   filter?: (message: WebSocketEventMap["message"]) => boolean;
   retryOnError?: boolean;
   eventSourceOptions?: EventSourceOnly;
