@@ -1,5 +1,6 @@
 import { MutableRefObject } from "react";
 import { setUpSocketIOPing } from "./socket-io";
+import { startConnectTimeout } from "./connect-timeout";
 import { heartbeat } from "./heartbeat";
 import {
   DEFAULT_RECONNECT_LIMIT,
@@ -228,9 +229,25 @@ export const attachListeners = (
     reconnectScheduler
   );
 
+  let isTimedOut = false;
+  const cancelConnectTimeout = startConnectTimeout(
+    webSocketInstance,
+    optionsRef.current.connectTimeout,
+    () => {
+      isTimedOut = true;
+    }
+  );
+
   return () => {
-    setReadyState(ReadyState.CLOSING);
+    cancelConnectTimeout();
     reconnectScheduler.cancel();
+    if (interval) clearInterval(interval);
+
+    // Already detached, closed and reported as CLOSED. Listening to it again
+    // would let its late close overwrite the state of the next connection.
+    if (isTimedOut) return;
+
+    setReadyState(ReadyState.CLOSING);
 
     // The hook closes this socket itself, so whatever it reports afterwards
     // (a close event arriving seconds later, an error on the way down) is
@@ -246,6 +263,5 @@ export const attachListeners = (
     }
 
     closeWebSocket(webSocketInstance, optionsRef.current.defaulClosingCode);
-    if (interval) clearInterval(interval);
   };
 };

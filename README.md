@@ -18,6 +18,7 @@ Pull requests welcomed!
 - **One reconnect per failed socket.** With both `retryOnError` and `shouldReconnect` set, the error and the close of a failed socket each scheduled an attempt of its own.
 - **Sockets closed by the hook stay quiet.** Their late close events no longer call `onClose` or schedule a reconnect.
 - **Url retries can be cancelled.** A failing url function (a request for a one-time ticket, for example) is retried with `retryOnError` as before, and the retries stop as soon as the component unmounts or stops connecting, so `reconnectAttempts: Infinity` is safe.
+- **A stuck handshake is given up.** A socket that gets no answer to its handshake reports neither an error nor a close, and used to stay in CONNECTING with no reconnect. After `connectTimeout` (3000 ms by default, 0 turns it off) it is closed and handled as a failed connection.
 
 Options for a socket whose url carries a one-time ticket:
 
@@ -173,6 +174,7 @@ type UseWebSocket<T = unknown> = (
     shouldReconnect?: (event: WebSocketEventMap['close']) => boolean;
     reconnectInterval?: number | ((lastAttemptNumber: number) => number);
     reconnectAttempts?: number;
+    connectTimeout?: number;
     filter?: (message: WebSocketEventMap['message']) => boolean;
     disableJson?: boolean;
     retryOnError?: boolean;
@@ -370,6 +372,7 @@ interface Options {
   shouldReconnect?: (event: WebSocketEventMap['close']) => boolean;
   reconnectInterval?: number | ((lastAttemptNumber: number) => number);
   reconnectAttempts?: number;
+  connectTimeout?: number;
   filter?: (message: WebSocketEventMap['message']) => boolean;
   disableJson?: boolean;
   retryOnError?: boolean;
@@ -402,6 +405,10 @@ See section on [Reconnecting](#Reconnecting).
 ### reconnectInterval
 
 Number of milliseconds to wait until it attempts to reconnect. Default is 5000. Can also be defined as a function that takes the last attemptCount and returns the amount of time for the next interval. See [Reconnecting](#Reconnecting) for an example of this being used.
+
+### connectTimeout
+
+Number of milliseconds a WebSocket may stay in `CONNECTING`. Default is 3000, 0 turns the limit off. A socket that has not opened by then is closed, `Options#onError` and `Options#onClose` (with code 1006) are called, and the usual [reconnect](#Reconnecting) rules apply. The time an async url function takes is not counted, and the option does not affect an `EventSource`.
 
 ### Event Handlers: Callback
 

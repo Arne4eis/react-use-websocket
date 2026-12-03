@@ -5,6 +5,7 @@ import { MutableRefObject } from 'react';
 import { HeartbeatOptions, Options, SendMessage, WebSocketLike } from './types';
 import { setUpSocketIOPing } from './socket-io';
 import { heartbeat } from './heartbeat';
+import { startConnectTimeout } from './connect-timeout';
 
 const bindMessageHandler = (
   webSocketInstance: WebSocketLike,
@@ -151,7 +152,13 @@ export const attachSharedListeners = (
   bindOpenHandler(webSocketInstance, url, optionsRef.current.heartbeat);
   bindErrorHandler(webSocketInstance, url);
 
+  const cancelConnectTimeout = startConnectTimeout(
+    webSocketInstance,
+    optionsRef.current.connectTimeout,
+  );
+
   return () => {
+    cancelConnectTimeout();
     if (interval) clearInterval(interval);
   };
 };
